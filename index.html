@@ -161,14 +161,18 @@ function save(flash = true) {
 }
 
 function report() {
-  const d = new Date().toLocaleDateString("it-IT", {day: "numeric", month: "long", year: "numeric"});
-  const unchecked = s.items.filter(i => !i.done);
-  const esito = unchecked.length ? `${unchecked.length} punto/i non spuntato/i` : "OK, tutti i punti eseguiti";
-  let out = `*${s.title}*: report di esecuzione\nEsito: ${esito}\n${d}\n\n`;
-  s.items.forEach(i => {
-    if (!i.done) out += `☐ ${i.text}\n`;
-    if (i.note.trim()) out += `📝 ${i.text}: ${i.note.trim()}\n`;
-  });
+  const now = new Date(); const d = now.toLocaleDateString("it-IT", {day: "numeric", month: "long", year: "numeric"}) + ", " + now.toLocaleTimeString("it-IT", {hour: "2-digit", minute: "2-digit"});
+  const doneItems = s.items.filter(i => i.done); const unchecked = s.items.filter(i => !i.done); const noted = s.items.filter(i => i.note.trim()); const clean = t => t.replace(/^[\s\u2705\u2714\u2611\u2610\u2612\uFE0F]+/u, "").trim();
+  const line = i => clean(i.text);
+  let out = `*${s.title}*: report di esecuzione\nData e ora: ${d}\nCompletati: ${doneItems.length}/${s.items.length}\n\n`;
+  out += `✅ FATTO (${doneItems.length})
+`; out += doneItems.length ? doneItems.map(i => `✅ ${line(i)}`).join(String.fromCharCode(10)) + String.fromCharCode(10) : "Nessun punto completato" + String.fromCharCode(10);
+    out += `
+⬜ NON FATTO (${unchecked.length})
+` + (unchecked.length ? unchecked.map(i => `⬜ ${line(i)}`).join(String.fromCharCode(10)) + String.fromCharCode(10) : "Tutti i punti completati" + String.fromCharCode(10)); out += `\n`;
+    if (noted.length || s.note.trim()) { out += `📝 NOTE
+`; noted.forEach(i => { out += `• [${line(i)}] ${i.note.trim()}
+`; }); } out += `\n`;
   if (s.note.trim()) out += `\nNote generali: ${s.note.trim()}\n`;
   return out;
 }
@@ -209,7 +213,7 @@ function render() {
           
         </div>
       </div>
-      ${showNote ? `<textarea data-act="itemnote" rows="2" placeholder="Scrivi una nota…" aria-label="Nota del punto">${esc(i.note)}</textarea>` : ""}
+      ${showNote ? `<textarea data-act="itemnote" rows="2" placeholder="Nota nel report (facoltativa)…" aria-label="Nota del punto">${esc(i.note)}</textarea>` : ""}
     </li>`;
   }).join("") || `<li class="empty">Aggiungi il primo punto della lista.</li>`;
   status();
@@ -268,7 +272,7 @@ document.addEventListener("click", e => {
     s = makeDefault(); ui.openNotes = {}; save(); render();
   }
   if (act === "clear") {
-    s.items.forEach(i => { i.done = false; i.note = ""; });
+s.items.forEach(i => { i.done = false; i.note = ""; });
     s.note = "";
     ui.openNotes = {};
     save(); render();
