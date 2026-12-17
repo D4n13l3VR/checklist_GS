@@ -111,13 +111,14 @@ details .stack{display:grid;gap:10px;margin-top:12px}
     <div class="bottom-row">
       <button type="button" class="ghost" data-act="copy">Copia report</button>
       <button type="button" class="ghost" data-act="clear">Azzera spunte e note</button>
+      <button type="button" class="ghost" data-act="reset">Ripristina originale</button>
       <span class="tiny" id="saved"></span>
     </div>
   </div>
 </div>
 
 <script>
-const KEY = "checklist-app-v2";
+const KEY = "checklist-app-v3";
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const makeDefault = () => ({
@@ -205,7 +206,7 @@ function render() {
         </label>
         <div class="tools">
           <button type="button" class="ghost" data-act="note">${showNote ? "Nota" : "+ Nota"}</button>
-          <button type="button" class="ghost" data-act="del" aria-label="Elimina punto">✕</button>
+          
         </div>
       </div>
       ${showNote ? `<textarea data-act="itemnote" rows="2" placeholder="Scrivi una nota…" aria-label="Nota del punto">${esc(i.note)}</textarea>` : ""}
@@ -261,6 +262,10 @@ document.addEventListener("click", e => {
     try { ok = document.execCommand("copy"); } catch (err) {}
     ta.remove();
     $("saved").textContent = ok ? "Report copiato" : "Copia non riuscita";
+  }
+  if (act === "reset") {
+    if (!confirm("Ripristinare la checklist originale? Spunte, note e modifiche andranno perse.")) return;
+    s = makeDefault(); ui.openNotes = {}; save(); render();
   }
   if (act === "clear") {
     s.items.forEach(i => { i.done = false; i.note = ""; });
